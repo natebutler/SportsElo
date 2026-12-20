@@ -677,11 +677,11 @@
 
         get chartTitle() {
           if (this.sport === 'nfl') {
-            const seasons = this.nflHistory?.seasons || this.nflData?.seasons;
-            const seasonLabel = Array.isArray(seasons) && seasons.length > 1
-              ? `Seasons ${seasons[0]}–${seasons[seasons.length - 1]}`
-              : (seasons ? `Season ${seasons}` : 'Historical');
-            return `NFL Elo Trajectory (${seasonLabel})`;
+            const season = this.nflHistory?.season
+              || (Array.isArray(this.nflHistory?.seasons) ? this.nflHistory.seasons[this.nflHistory.seasons.length - 1] : null)
+              || (Array.isArray(this.nflData?.seasons) ? this.nflData.seasons[this.nflData.seasons.length - 1] : null)
+              || 2026;
+            return `NFL Elo Trajectory (Season ${season})`;
           }
           const season = this.mlbHistory?.season || this.mlbData?.season || 2026;
           return `MLB Elo Trajectory (Season ${season})`;
@@ -731,7 +731,8 @@
               this.preloadLogos('mlb', this.mlbHistory);
             }
             if (nflHistRes && nflHistRes.ok) {
-              this.nflHistory = await nflHistRes.json();
+              const rawNflHist = await nflHistRes.json();
+              this.nflHistory = this.sliceToCurrentSeason(rawNflHist);
               this.preloadLogos('nfl', this.nflHistory);
             }
 
@@ -743,6 +744,37 @@
           } catch (e) {
             console.error('Failed to load sports data:', e);
           }
+        },
+
+        sliceToCurrentSeason(hist) {
+          if (!hist || !Array.isArray(hist.dates) || hist.dates.length === 0) return hist;
+          const lastKey = String(hist.dates[hist.dates.length - 1]);
+          const match = lastKey.match(/^(\d{4})-/);
+          if (!match) return hist;
+          const latestSeason = match[1];
+          const keepIdx = [];
+          hist.dates.forEach((d, idx) => {
+            if (String(d).startsWith(latestSeason + '-')) {
+              keepIdx.push(idx);
+            }
+          });
+          if (keepIdx.length === 0 || keepIdx.length === hist.dates.length) return hist;
+          const slicedTeams = {};
+          if (hist.teams) {
+            Object.entries(hist.teams).forEach(([abbr, tm]) => {
+              slicedTeams[abbr] = {
+                ...tm,
+                ratings: keepIdx.map(i => (Array.isArray(tm.ratings) ? tm.ratings[i] : null))
+              };
+            });
+          }
+          return {
+            ...hist,
+            season: parseInt(latestSeason, 10),
+            dates: keepIdx.map(i => hist.dates[i]),
+            display_dates: Array.isArray(hist.display_dates) ? keepIdx.map(i => hist.display_dates[i]) : hist.display_dates,
+            teams: slicedTeams
+          };
         },
 
         preloadLogos(sportKey, hist) {

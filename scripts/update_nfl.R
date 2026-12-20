@@ -199,9 +199,14 @@ nfl_export <- list(
 write_json(nfl_export, "data/nfl.json", pretty = TRUE, auto_unbox = TRUE)
 message("Wrote data/nfl.json successfully.")
 
-# Export full week-by-week time-series history for interactive Chart.js
-message("Exporting data/nfl_history.json for interactive visualization...")
-period_meta <- history_df %>%
+# Export current-season week-by-week time-series history for interactive Chart.js
+# (Ratings are still computed across all configured seasons for multi-year regression.)
+message("Exporting data/nfl_history.json for interactive visualization (current season only)...")
+current_season <- max(history_df$season, na.rm = TRUE)
+current_history_df <- history_df %>%
+  filter(season == current_season)
+
+period_meta <- current_history_df %>%
   distinct(period_key, display_label, season, week) %>%
   arrange(season, week)
 
@@ -213,7 +218,7 @@ for (i in seq_len(nrow(elo_table))) {
   abbr <- elo_table$team[i]
   tm_name <- ifelse(is.na(elo_table$team_name[i]), abbr, elo_table$team_name[i])
   
-  tm_history <- history_df %>%
+  tm_history <- current_history_df %>%
     filter(team == abbr) %>%
     select(period_key, rating)
   
@@ -249,11 +254,11 @@ for (i in seq_len(nrow(elo_table))) {
 
 history_export <- list(
   sport = "NFL",
-  seasons = nfl_seasons,
+  season = as.integer(current_season),
   dates = period_keys,
   display_dates = display_dates,
   teams = teams_list
 )
 
 write_json(history_export, "data/nfl_history.json", pretty = FALSE, auto_unbox = TRUE)
-message("Wrote data/nfl_history.json successfully (", length(period_keys), " periods, ", nrow(elo_table), " teams).")
+message("Wrote data/nfl_history.json successfully (season ", current_season, ", ", length(period_keys), " periods, ", nrow(elo_table), " teams).")
