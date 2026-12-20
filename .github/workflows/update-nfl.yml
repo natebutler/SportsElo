@@ -39,4 +39,4 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "Automated Weekly NFL Elo Update [skip ci]"
-          file_pattern: "data/nfl.json data/nfl_elo.rds"
+          file_pattern: "data/nfl.json data/nfl_history.json data/nfl_elo.rds"

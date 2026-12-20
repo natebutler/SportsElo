@@ -317,9 +317,9 @@
             
             <template x-for="(team, index) in filteredTeams" :key="team.team_abbr">
               <tr 
-                @click="sport === 'mlb' ? highlightFromTable(team.team_abbr) : null" 
-                :class="sport === 'mlb' ? 'cursor-pointer hover:bg-sky-50/60' : 'hover:bg-slate-50/80'" 
-                :title="sport === 'mlb' ? 'Click to highlight ' + team.team_name + ' on the chart below' : ''"
+                @click="historyData ? highlightFromTable(team.team_abbr) : null" 
+                :class="historyData ? 'cursor-pointer hover:bg-sky-50/60' : 'hover:bg-slate-50/80'" 
+                :title="historyData ? 'Click to highlight ' + team.team_name + ' on the chart below' : ''"
                 class="transition-colors group">
                 
                 <!-- Rank with podium styling -->
@@ -395,8 +395,8 @@
 
     </div>
 
-    <!-- MLB Interactive Season Progression Chart -->
-    <div x-show="sport === 'mlb'" class="bg-white border border-slate-200/90 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
+    <!-- Interactive Season Progression Chart (MLB & NFL) -->
+    <div class="bg-white border border-slate-200/90 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
       
       <!-- Chart Header & Mode Toggle -->
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
@@ -404,15 +404,15 @@
           <div class="flex items-center space-x-2">
             <h2 class="font-extrabold text-lg text-slate-900 flex items-center space-x-2">
               <span>📈</span>
-              <span>MLB Elo Trajectory (Season 2026)</span>
+              <span x-text="chartTitle"></span>
             </h2>
             <span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold">Interactive</span>
           </div>
-          <p class="text-xs text-slate-500 mt-0.5">Click any team logo or line to spotlight their season trajectory across all 184 dates</p>
+          <p class="text-xs text-slate-500 mt-0.5" x-text="chartSubtitle"></p>
         </div>
 
-        <!-- Mode Toggle: Interactive vs Static Scoreboard Logos -->
-        <div class="inline-flex p-1 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold">
+        <!-- Mode Toggle: Interactive vs Static Scoreboard Logos (MLB only) -->
+        <div x-show="sport === 'mlb'" class="inline-flex p-1 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold">
           <button 
             @click="chartView = 'interactive'; $nextTick(() => renderChart())" 
             :class="chartView === 'interactive' ? 'bg-white text-slate-900 shadow-xs border border-slate-200' : 'text-slate-500 hover:text-slate-800'"
@@ -428,8 +428,18 @@
         </div>
       </div>
 
+      <!-- Empty state when history JSON hasn't been generated yet -->
+      <div x-show="!historyData && (sport === 'nfl' || chartView === 'interactive')" class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-10 text-center space-y-2">
+        <div class="text-3xl">📊</div>
+        <p class="text-sm font-bold text-slate-700" x-text="sport === 'nfl' ? 'NFL historical trajectory data not generated yet' : 'MLB historical trajectory data unavailable'"></p>
+        <p class="text-xs text-slate-500 max-w-md mx-auto">
+          Run <code class="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700" x-text="sport === 'nfl' ? 'Rscript scripts/update_nfl.R' : 'Rscript scripts/update_mlb.R'"></code> (or trigger the GitHub Actions workflow) to generate
+          <code class="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700" x-text="sport === 'nfl' ? 'data/nfl_history.json' : 'data/mlb_history.json'"></code>.
+        </p>
+      </div>
+
       <!-- INTERACTIVE VIEW -->
-      <div x-show="chartView === 'interactive'" class="space-y-3">
+      <div x-show="historyData && (sport === 'nfl' || chartView === 'interactive')" class="space-y-3">
         
         <!-- Controls Bar: Division / Tier Filters & Highlight Selector -->
         <div class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/80 p-3 rounded-xl border border-slate-200/80">
@@ -447,21 +457,18 @@
             <button 
               @click="setChartFilter('all')" 
               :class="chartFilter === 'all' ? 'bg-sky-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'"
-              class="px-2.5 py-1 rounded-lg transition cursor-pointer">
-              All 30 Teams
+              class="px-2.5 py-1 rounded-lg transition cursor-pointer"
+              x-text="'All ' + (currentData ? currentData.total_teams : (sport === 'nfl' ? 32 : 30)) + ' Teams'">
             </button>
 
             <!-- Division Dropdown -->
             <select 
               @change="setChartFilter($event.target.value)" 
               class="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-sky-500 cursor-pointer">
-              <option value="" disabled :selected="!['AL East', 'AL Central', 'AL West', 'NL East', 'NL Central', 'NL West'].includes(chartFilter)">Divisions...</option>
-              <option value="AL East" :selected="chartFilter === 'AL East'">AL East</option>
-              <option value="AL Central" :selected="chartFilter === 'AL Central'">AL Central</option>
-              <option value="AL West" :selected="chartFilter === 'AL West'">AL West</option>
-              <option value="NL East" :selected="chartFilter === 'NL East'">NL East</option>
-              <option value="NL Central" :selected="chartFilter === 'NL Central'">NL Central</option>
-              <option value="NL West" :selected="chartFilter === 'NL West'">NL West</option>
+              <option value="" disabled :selected="!availableDivisions.includes(chartFilter)">Divisions...</option>
+              <template x-for="div in availableDivisions" :key="div">
+                <option :value="div" :selected="chartFilter === div" x-text="div"></option>
+              </template>
             </select>
           </div>
 
@@ -472,7 +479,7 @@
               @change="updateChartHighlight()" 
               class="bg-white border border-slate-200 rounded-lg px-3 py-1 text-slate-800 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-xs cursor-pointer">
               <option value="">Spotlight a Team...</option>
-              <template x-for="team in (mlbData ? mlbData.teams : [])" :key="team.team_abbr">
+              <template x-for="team in currentTeams" :key="team.team_abbr">
                 <option :value="team.team_abbr" x-text="'#' + team.rank + ' ' + team.team_name"></option>
               </template>
             </select>
@@ -528,7 +535,7 @@
 
         <!-- Canvas Container -->
         <div class="relative w-full h-[520px] sm:h-[580px] bg-white rounded-xl p-2 sm:p-4 border border-slate-200/90 shadow-2xs">
-          <canvas id="mlbEloChart"></canvas>
+          <canvas id="eloTrendChart"></canvas>
         </div>
 
         <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-500 px-1 pt-1">
@@ -536,12 +543,12 @@
             <span class="w-4 h-0.5 bg-slate-400 border-t border-dashed"></span>
             <span>Dashed line: <strong>League Average (1500)</strong> • Click any logo or line to spotlight</span>
           </span>
-          <span class="font-medium text-slate-400">Y-Axis: 1400 (Floor) to 1590 (Ceiling)</span>
+          <span class="font-medium text-slate-400" x-text="chartYAxisNote"></span>
         </div>
       </div>
 
-      <!-- STATIC SCOREBOARD LOGOS VIEW (Preserved option) -->
-      <div x-show="chartView === 'static'" class="space-y-2">
+      <!-- STATIC SCOREBOARD LOGOS VIEW (MLB only) -->
+      <div x-show="sport === 'mlb' && chartView === 'static'" class="space-y-2">
         <div class="flex items-center justify-between text-xs text-slate-500 pb-1">
           <span>Official mlbplotR Scoreboard Logo Trajectory</span>
           <button @click="showPlotModal = true" class="text-sky-600 font-bold hover:underline cursor-pointer">Full Screen &rarr;</button>
@@ -644,7 +651,8 @@
         sport: 'mlb',
         mlbData: null,
         nflData: null,
-        historyData: null,
+        mlbHistory: null,
+        nflHistory: null,
         searchQuery: '',
         sortKey: 'rank',
         sortAsc: true,
@@ -656,6 +664,46 @@
         highlightedTeam: '',
         chartInstance: null,
 
+        get historyData() {
+          return this.sport === 'mlb' ? this.mlbHistory : this.nflHistory;
+        },
+
+        get availableDivisions() {
+          if (this.sport === 'nfl') {
+            return ['AFC East', 'AFC North', 'AFC South', 'AFC West', 'NFC East', 'NFC North', 'NFC South', 'NFC West'];
+          }
+          return ['AL East', 'AL Central', 'AL West', 'NL East', 'NL Central', 'NL West'];
+        },
+
+        get chartTitle() {
+          if (this.sport === 'nfl') {
+            const seasons = this.nflHistory?.seasons || this.nflData?.seasons;
+            const seasonLabel = Array.isArray(seasons) && seasons.length > 1
+              ? `Seasons ${seasons[0]}–${seasons[seasons.length - 1]}`
+              : (seasons ? `Season ${seasons}` : 'Historical');
+            return `NFL Elo Trajectory (${seasonLabel})`;
+          }
+          const season = this.mlbHistory?.season || this.mlbData?.season || 2026;
+          return `MLB Elo Trajectory (Season ${season})`;
+        },
+
+        get chartSubtitle() {
+          if (!this.historyData || !Array.isArray(this.historyData.dates)) {
+            return 'Click any team logo or line to spotlight their trajectory';
+          }
+          const count = this.historyData.dates.length;
+          const unit = this.sport === 'nfl' ? 'periods' : 'dates';
+          return `Click any team logo or line to spotlight their trajectory across all ${count} ${unit}`;
+        },
+
+        get chartYAxisNote() {
+          if (this.sport === 'mlb') {
+            return 'Y-Axis: 1400 (Floor) to 1590 (Ceiling)';
+          }
+          const bounds = this.computeYAxisBounds();
+          return `Y-Axis: ${bounds.min} to ${bounds.max} (Auto-scaled)`;
+        },
+
         async initApp() {
           // Read hash if available (#nfl or #mlb)
           const hash = window.location.hash.toLowerCase().replace('#', '');
@@ -663,12 +711,13 @@
             this.sport = hash;
           }
 
-          // Fetch MLB, NFL, and MLB History JSON files concurrently
+          // Fetch MLB, NFL, and History JSON files concurrently
           try {
-            const [mlbRes, nflRes, histRes] = await Promise.all([
+            const [mlbRes, nflRes, mlbHistRes, nflHistRes] = await Promise.all([
               fetch('data/mlb.json?t=' + Date.now()).catch(() => null),
               fetch('data/nfl.json?t=' + Date.now()).catch(() => null),
-              fetch('data/mlb_history.json?t=' + Date.now()).catch(() => null)
+              fetch('data/mlb_history.json?t=' + Date.now()).catch(() => null),
+              fetch('data/nfl_history.json?t=' + Date.now()).catch(() => null)
             ]);
 
             if (mlbRes && mlbRes.ok) {
@@ -677,26 +726,32 @@
             if (nflRes && nflRes.ok) {
               this.nflData = await nflRes.json();
             }
-            if (histRes && histRes.ok) {
-              this.historyData = await histRes.json();
-              if (this.historyData && this.historyData.teams) {
-                Object.values(this.historyData.teams).forEach(t => {
-                  if (t.logo && !this._logoCache[t.abbr]) {
-                    const img = new Image();
-                    img.src = t.logo;
-                    this._logoCache[t.abbr] = img;
-                  }
-                });
-              }
-              if (this.sport === 'mlb') {
-                this.$nextTick(() => {
-                  setTimeout(() => this.renderChart(), 50);
-                });
-              }
+            if (mlbHistRes && mlbHistRes.ok) {
+              this.mlbHistory = await mlbHistRes.json();
+              this.preloadLogos('mlb', this.mlbHistory);
+            }
+            if (nflHistRes && nflHistRes.ok) {
+              this.nflHistory = await nflHistRes.json();
+              this.preloadLogos('nfl', this.nflHistory);
+            }
+
+            if (this.historyData) {
+              this.$nextTick(() => {
+                setTimeout(() => this.renderChart(), 50);
+              });
             }
           } catch (e) {
             console.error('Failed to load sports data:', e);
           }
+        },
+
+        preloadLogos(sportKey, hist) {
+          if (!hist || !hist.teams) return;
+          Object.values(hist.teams).forEach(t => {
+            if (t.logo) {
+              this.getTeamLogoImg(t.abbr, t.logo, sportKey);
+            }
+          });
         },
 
         setSport(newSport) {
@@ -705,8 +760,16 @@
           this.sortKey = 'rank';
           this.sortAsc = true;
           this.searchQuery = '';
-          if (newSport === 'mlb' && this.historyData) {
+          this.highlightedTeam = '';
+          this.chartFilter = 'top10';
+          if (newSport === 'nfl') {
+            this.chartView = 'interactive';
+          }
+          if (this.historyData) {
             this.$nextTick(() => this.renderChart());
+          } else if (this.chartInstance) {
+            this.chartInstance.destroy();
+            this.chartInstance = null;
           }
         },
 
@@ -774,12 +837,46 @@
         },
 
         _logoCache: {},
-        getTeamLogoImg(abbr, url) {
-          if (this._logoCache[abbr]) return this._logoCache[abbr];
+        getTeamLogoImg(abbr, url, sportKey = this.sport) {
+          const cacheKey = `${sportKey}:${abbr}`;
+          if (this._logoCache[cacheKey]) return this._logoCache[cacheKey];
           const img = new Image();
           img.src = url;
-          this._logoCache[abbr] = img;
+          this._logoCache[cacheKey] = img;
           return img;
+        },
+
+        computeYAxisBounds() {
+          if (this.sport === 'mlb' || !this.historyData || !this.historyData.teams) {
+            return {
+              min: 1400,
+              max: 1590,
+              ticks: [1400, 1450, 1500, 1550, 1590]
+            };
+          }
+          const vals = [];
+          Object.values(this.historyData.teams).forEach(tm => {
+            (tm.ratings || []).forEach(r => {
+              if (r != null && !isNaN(r)) vals.push(r);
+            });
+          });
+          if (vals.length === 0) {
+            return {
+              min: 1350,
+              max: 1650,
+              ticks: [1350, 1400, 1450, 1500, 1550, 1600, 1650]
+            };
+          }
+          const rawMin = Math.min(...vals, 1500);
+          const rawMax = Math.max(...vals, 1500);
+          const step = 50;
+          const min = Math.floor((rawMin - 10) / step) * step;
+          const max = Math.ceil((rawMax + 10) / step) * step;
+          const ticks = [];
+          for (let v = min; v <= max; v += step) {
+            ticks.push(v);
+          }
+          return { min, max, ticks };
         },
 
         setChartFilter(filter) {
@@ -818,7 +915,7 @@
           this.chartView = 'interactive';
           this.$nextTick(() => {
             this.renderChart();
-            const chartEl = document.getElementById('mlbEloChart');
+            const chartEl = document.getElementById('eloTrendChart');
             if (chartEl) {
               chartEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
@@ -827,7 +924,7 @@
 
         renderChart() {
           if (!this.historyData || typeof Chart === 'undefined') return;
-          const canvas = document.getElementById('mlbEloChart');
+          const canvas = document.getElementById('eloTrendChart');
           if (!canvas) return;
 
           const labels = this.historyData.display_dates;
@@ -1150,6 +1247,9 @@
             });
           }
 
+          const yBounds = this.computeYAxisBounds();
+          const currentSport = this.sport;
+
           const chartConfig = {
             type: 'line',
             data: { labels, datasets },
@@ -1184,7 +1284,9 @@
                   callbacks: {
                     title: (items) => {
                       const idx = items[0].dataIndex;
-                      return labels[idx] + ' (Season 2026)';
+                      return currentSport === 'mlb'
+                        ? labels[idx] + ' (Season ' + (app.historyData?.season || 2026) + ')'
+                        : labels[idx];
                     },
                     label: (context) => {
                       const ds = context.dataset;
@@ -1203,21 +1305,15 @@
                   ticks: {
                     font: { family: '"Plus Jakarta Sans", sans-serif', size: 11 },
                     color: '#64748b',
-                    maxTicksLimit: 9,
+                    maxTicksLimit: currentSport === 'nfl' ? 12 : 9,
                     maxRotation: 0
                   }
                 },
                 y: {
-                  min: 1400,
-                  max: 1590,
+                  min: yBounds.min,
+                  max: yBounds.max,
                   afterBuildTicks: (axis) => {
-                    axis.ticks = [
-                      { value: 1400 },
-                      { value: 1450 },
-                      { value: 1500 },
-                      { value: 1550 },
-                      { value: 1590 }
-                    ];
+                    axis.ticks = yBounds.ticks.map(v => ({ value: v }));
                   },
                   ticks: {
                     font: { family: '"JetBrains Mono", monospace', size: 11, weight: '700' },
