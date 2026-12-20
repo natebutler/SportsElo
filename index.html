@@ -1282,6 +1282,34 @@
           const yBounds = this.computeYAxisBounds();
           const currentSport = this.sport;
 
+          // Precompute league-wide ranks at every period index (min_rank style, tracking ties)
+          const ranksByIndex = labels.map((_, idx) => {
+            const entries = abbrList
+              .map(abbr => ({ abbr, rating: teamsObj[abbr]?.ratings?.[idx] }))
+              .filter(e => e.rating != null && !isNaN(e.rating))
+              .sort((a, b) => b.rating - a.rating);
+
+            const counts = {};
+            entries.forEach(e => {
+              counts[e.rating] = (counts[e.rating] || 0) + 1;
+            });
+
+            const rankMap = {};
+            let prevRating = null;
+            let currentRank = 0;
+            entries.forEach((e, pos) => {
+              if (e.rating !== prevRating) {
+                currentRank = pos + 1;
+                prevRating = e.rating;
+              }
+              rankMap[e.abbr] = {
+                rank: currentRank,
+                tied: counts[e.rating] > 1
+              };
+            });
+            return rankMap;
+          });
+
           const chartConfig = {
             type: 'line',
             data: { labels, datasets },
@@ -1323,10 +1351,15 @@
                     label: (context) => {
                       const ds = context.dataset;
                       const tm = ds.teamData;
+                      const idx = context.dataIndex;
                       const rating = context.parsed.y;
                       const diff = rating - 1500;
                       const sign = diff >= 0 ? '+' : '';
-                      return ` #${tm.current_rank} ${tm.name}: ${rating.toFixed(1)} (${sign}${diff.toFixed(1)} vs avg)`;
+                      const rankInfo = ranksByIndex[idx]?.[tm.abbr];
+                      const rankLabel = rankInfo
+                        ? (rankInfo.tied ? `T-#${rankInfo.rank}` : `#${rankInfo.rank}`)
+                        : `#${tm.current_rank}`;
+                      return ` ${rankLabel} ${tm.name}: ${rating.toFixed(1)} (${sign}${diff.toFixed(1)} vs avg)`;
                     }
                   }
                 }
