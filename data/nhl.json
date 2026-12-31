@@ -13,19 +13,19 @@
     "mean_elo": 1499.99
   },
   "metrics": {
-    "all_games": 3431,
+    "all_games": 3433,
     "brier": 0.2438,
-    "log_loss": 0.6805,
+    "log_loss": 0.6806,
     "accuracy": 55.2,
     "cur_season": "20262027",
-    "cur_games": 639,
-    "cur_brier": 0.2395,
-    "cur_log_loss": 0.6717,
-    "cur_accuracy": 57.9,
-    "home_win_pct": 53.95,
+    "cur_games": 641,
+    "cur_brier": 0.2397,
+    "cur_log_loss": 0.6721,
+    "cur_accuracy": 57.88,
+    "home_win_pct": 53.98,
     "mean_elo": 1499.99
   },
-  "updated_at": "Dec 30, 2026 09:32 PM CST",
+  "updated_at": "Dec 31, 2026 11:59 AM CST",
   "last_game_date": "2026-12-30",
   "total_teams": 32,
   "teams": [
@@ -383,6 +383,22 @@
     },
     {
       "rank": 23,
+      "team_name": "Los Angeles Kings",
+      "team_abbr": "LAK",
+      "division": "Western - Pacific",
+      "team_logo_espn": "https://a.espncdn.com/i/teamlogos/nhl/500/la.png",
+      "team_logo_nhl": "https://assets.nhle.com/logos/nhl/svg/LAK_light.svg",
+      "team_color": "#111111",
+      "rating": 1474.4,
+      "daily_change": 6,
+      "wins": 18,
+      "losses": 17,
+      "ot_losses": 3,
+      "points": 39,
+      "record": "18-17-3"
+    },
+    {
+      "rank": 24,
       "team_name": "San Jose Sharks",
       "team_abbr": "SJS",
       "division": "Western - Pacific",
@@ -396,22 +412,6 @@
       "ot_losses": 3,
       "points": 45,
       "record": "21-19-3"
-    },
-    {
-      "rank": 24,
-      "team_name": "Los Angeles Kings",
-      "team_abbr": "LAK",
-      "division": "Western - Pacific",
-      "team_logo_espn": "https://a.espncdn.com/i/teamlogos/nhl/500/la.png",
-      "team_logo_nhl": "https://assets.nhle.com/logos/nhl/svg/LAK_light.svg",
-      "team_color": "#111111",
-      "rating": 1468.4,
-      "daily_change": 0,
-      "wins": 17,
-      "losses": 17,
-      "ot_losses": 3,
-      "points": 37,
-      "record": "17-17-3"
     },
     {
       "rank": 25,
@@ -431,22 +431,6 @@
     },
     {
       "rank": 26,
-      "team_name": "Seattle Kraken",
-      "team_abbr": "SEA",
-      "division": "Western - Pacific",
-      "team_logo_espn": "https://a.espncdn.com/i/teamlogos/nhl/500/sea.png",
-      "team_logo_nhl": "https://assets.nhle.com/logos/nhl/svg/SEA_light.svg",
-      "team_color": "#99D9D9",
-      "rating": 1455.5,
-      "daily_change": 0,
-      "wins": 16,
-      "losses": 14,
-      "ot_losses": 7,
-      "points": 39,
-      "record": "16-14-7"
-    },
-    {
-      "rank": 27,
       "team_name": "Calgary Flames",
       "team_abbr": "CGY",
       "division": "Western - Pacific",
@@ -462,7 +446,7 @@
       "record": "16-20-4"
     },
     {
-      "rank": 28,
+      "rank": 27,
       "team_name": "Detroit Red Wings",
       "team_abbr": "DET",
       "division": "Eastern - Atlantic",
@@ -476,6 +460,22 @@
       "ot_losses": 5,
       "points": 35,
       "record": "15-20-5"
+    },
+    {
+      "rank": 28,
+      "team_name": "Seattle Kraken",
+      "team_abbr": "SEA",
+      "division": "Western - Pacific",
+      "team_logo_espn": "https://a.espncdn.com/i/teamlogos/nhl/500/sea.png",
+      "team_logo_nhl": "https://assets.nhle.com/logos/nhl/svg/SEA_light.svg",
+      "team_color": "#99D9D9",
+      "rating": 1445.8,
+      "daily_change": -9.7,
+      "wins": 16,
+      "losses": 15,
+      "ot_losses": 7,
+      "points": 39,
+      "record": "16-15-7"
     },
     {
       "rank": 29,
@@ -517,13 +517,13 @@
       "team_logo_espn": "https://a.espncdn.com/i/teamlogos/nhl/500/tor.png",
       "team_logo_nhl": "https://assets.nhle.com/logos/nhl/svg/TOR_light.svg",
       "team_color": "#00205B",
-      "rating": 1419,
-      "daily_change": 0,
+      "rating": 1413,
+      "daily_change": -6,
       "wins": 13,
-      "losses": 21,
+      "losses": 22,
       "ot_losses": 7,
       "points": 33,
-      "record": "13-21-7"
+      "record": "13-22-7"
     },
     {
       "rank": 32,
@@ -533,13 +533,13 @@
       "team_logo_espn": "https://a.espncdn.com/i/teamlogos/nhl/500/van.png",
       "team_logo_nhl": "https://assets.nhle.com/logos/nhl/svg/VAN_light.svg",
       "team_color": "#00205B",
-      "rating": 1328.2,
-      "daily_change": 0,
-      "wins": 8,
+      "rating": 1338,
+      "daily_change": 9.7,
+      "wins": 9,
       "losses": 31,
       "ot_losses": 2,
-      "points": 18,
-      "record": "8-31-2"
+      "points": 20,
+      "record": "9-31-2"
     }
   ]
 }
