@@ -12,6 +12,7 @@ on:
           - all
           - mlb
           - nfl
+          - nhl
 
 jobs:
   update-sports:
@@ -49,6 +50,10 @@ jobs:
       - name: Run NFL Update
         if: inputs.target == 'all' || inputs.target == 'nfl'
         run: Rscript scripts/update_nfl.R
+
+      - name: Run NHL Update
+        if: inputs.target == 'all' || inputs.target == 'nhl'
+        run: Rscript scripts/update_nhl.R
 
       - name: Commit and Push Updates
         uses: stefanzweifel/git-auto-commit-action@v5

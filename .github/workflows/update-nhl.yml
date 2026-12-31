@@ -1,0 +1,40 @@
+name: Daily NHL Elo Update
+
+on:
+  schedule:
+    - cron: '23 10 * * *'   # 4:23 AM CST / 5:23 AM CDT daily (off-peak)
+  workflow_dispatch:
+
+jobs:
+  update-nhl:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: 'release'
+
+      - name: Setup R Dependencies
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::httr
+            any::jsonlite
+            any::dplyr
+            any::tibble
+
+      - name: Run NHL Update Script
+        run: Rscript scripts/update_nhl.R
+
+      - name: Commit and Push Updates
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Automated Daily NHL Elo Update [skip ci]"
+          file_pattern: "data/nhl.json data/nhl_history.json data/nhl_elo.rds"

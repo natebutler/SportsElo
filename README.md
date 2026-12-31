@@ -44,6 +44,7 @@ SportsElo/
 │   └── workflows/
 │       ├── update-mlb.yml       # Daily scheduled run (Daily)
 │       ├── update-nfl.yml       # Weekly scheduled run (Tuesday Morning)
+│       ├── update-nhl.yml       # Daily scheduled run (Daily)
 │       └── manual-update.yml    # On-demand manual trigger via GitHub Actions
 ```
 
@@ -64,5 +65,5 @@ Powered by the unauthenticated official NHL Web API (`https://api-web.nhle.com/v
 
 - **Daily MLB Update (`update-mlb.yml`)**: Runs every morning at 5:00 AM CDT during the baseball season, calculating daily game results and committing fresh `data/mlb.json`, `data/mlb_history.json`, and `data/mlb_trend.png`.
 - **Weekly NFL Update (`update-nfl.yml`)**: Runs every Tuesday at 10:00 AM CDT following Monday Night Football, computing week-by-week Elo ratings.
-- **Manual Trigger (`manual-update.yml`)**: Allows manual execution anytime via the GitHub Actions UI.
-- **NHL Update**: Currently run via `Rscript scripts/update_nhl.R` (scheduled workflow `.github/workflows/update-nhl.yml` to be added next).
+- **Manual Trigger (`manual-update.yml`)**: Allows manual execution anytime via the GitHub Actions UI (`all`, `mlb`, `nfl`, or `nhl`).
+- **Daily NHL Update (`update-nhl.yml`)**: Runs every morning at 4:23 AM CST / 5:23 AM CDT (`23 10 * * *` UTC), updating `data/nhl.json`, `data/nhl_history.json`, and `data/nhl_elo.rds`.
