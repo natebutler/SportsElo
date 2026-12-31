@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sports Elo Ratings | MLB & NFL</title>
-  <meta name="description" content="Dynamic Sports Elo rankings for MLB and NFL teams with official logos and historical progression." />
+  <title>Sports Elo Ratings | MLB, NFL & NHL</title>
+  <meta name="description" content="Dynamic Sports Elo rankings for MLB, NFL, and NHL teams with official logos and historical progression." />
   <link rel="icon" type="image/x-icon" href="favicon.ico" />
   <link rel="icon" type="image/svg+xml" href="logo.svg" />
   <link rel="apple-touch-icon" href="favicon.png" />
@@ -91,12 +91,12 @@
 
     <!-- Sport Tabs Switcher & Search Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div class="inline-flex p-1.5 bg-slate-200/70 border border-slate-300/60 rounded-2xl shadow-inner max-w-md w-full sm:w-auto">
+      <div class="inline-flex p-1.5 bg-slate-200/70 border border-slate-300/60 rounded-2xl shadow-inner max-w-xl w-full sm:w-auto">
         <!-- MLB Tab Button -->
         <button 
           @click="setSport('mlb')"
           :class="sport === 'mlb' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'"
-          class="flex-1 sm:flex-initial flex items-center justify-center space-x-2.5 px-6 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 cursor-pointer">
+          class="flex-1 sm:flex-initial flex items-center justify-center space-x-2 px-4 sm:px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 cursor-pointer">
           <span class="text-lg">⚾</span>
           <span>MLB Elo</span>
           <span class="text-xs px-2 py-0.5 rounded-full font-bold" :class="sport === 'mlb' ? 'bg-sky-100 text-sky-700' : 'bg-slate-300/60 text-slate-600'" x-text="mlbData ? mlbData.total_teams : '30'"></span>
@@ -106,10 +106,20 @@
         <button 
           @click="setSport('nfl')"
           :class="sport === 'nfl' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'"
-          class="flex-1 sm:flex-initial flex items-center justify-center space-x-2.5 px-6 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 cursor-pointer">
+          class="flex-1 sm:flex-initial flex items-center justify-center space-x-2 px-4 sm:px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 cursor-pointer">
           <span class="text-lg">🏈</span>
           <span>NFL Elo</span>
           <span class="text-xs px-2 py-0.5 rounded-full font-bold" :class="sport === 'nfl' ? 'bg-sky-100 text-sky-700' : 'bg-slate-300/60 text-slate-600'" x-text="nflData ? nflData.total_teams : '32'"></span>
+        </button>
+
+        <!-- NHL Tab Button -->
+        <button 
+          @click="setSport('nhl')"
+          :class="sport === 'nhl' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'"
+          class="flex-1 sm:flex-initial flex items-center justify-center space-x-2 px-4 sm:px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 cursor-pointer">
+          <span class="text-lg">🏒</span>
+          <span>NHL Elo</span>
+          <span class="text-xs px-2 py-0.5 rounded-full font-bold" :class="sport === 'nhl' ? 'bg-sky-100 text-sky-700' : 'bg-slate-300/60 text-slate-600'" x-text="nhlData ? nhlData.total_teams : '32'"></span>
         </button>
       </div>
 
@@ -165,7 +175,7 @@
 
       <!-- Card 2: Highest Mover or #2 Contender -->
       <div class="bg-white border border-slate-200/90 rounded-2xl p-5 relative overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-        <template x-if="sport === 'mlb' && topRiser">
+        <template x-if="(sport === 'mlb' || sport === 'nhl') && topRiser">
           <div>
             <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-3">
               <span class="flex items-center space-x-1.5 uppercase tracking-wider text-emerald-700">
@@ -256,7 +266,7 @@
       <!-- Table Header & Controls -->
       <div class="px-5 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/50">
         <div class="flex items-center space-x-2.5">
-          <h2 class="font-extrabold text-lg text-slate-900" x-text="sport === 'mlb' ? 'MLB Power Rankings' : 'NFL Power Rankings'"></h2>
+          <h2 class="font-extrabold text-lg text-slate-900" x-text="sport === 'mlb' ? 'MLB Power Rankings' : (sport === 'nhl' ? 'NHL Power Rankings' : 'NFL Power Rankings')"></h2>
           <span class="text-xs font-bold text-slate-600 px-2.5 py-0.5 rounded-full bg-slate-200/70" x-text="filteredTeams.length + ' teams'"></span>
         </div>
         <div class="text-xs text-slate-400">
@@ -294,8 +304,8 @@
                 </div>
               </th>
 
-              <!-- Daily Change (MLB only) -->
-              <th scope="col" x-show="sport === 'mlb'" @click="sortBy('daily_change')" class="py-3.5 px-4 text-center cursor-pointer hover:text-slate-900 transition w-32">
+              <!-- Daily Change (MLB & NHL) -->
+              <th scope="col" x-show="sport === 'mlb' || sport === 'nhl'" @click="sortBy('daily_change')" class="py-3.5 px-4 text-center cursor-pointer hover:text-slate-900 transition w-32">
                 <div class="inline-flex items-center space-x-1">
                   <span>Daily Change</span>
                   <span x-show="sortKey === 'daily_change'" x-text="sortAsc ? '▲' : '▼'" class="text-sky-600 text-[10px]"></span>
@@ -357,8 +367,8 @@
                 <!-- Record -->
                 <td class="py-3.5 px-4 text-center font-mono text-slate-700 font-semibold" x-text="team.record"></td>
 
-                <!-- Daily Change (MLB only) -->
-                <td class="py-3.5 px-4 text-center font-mono" x-show="sport === 'mlb'">
+                <!-- Daily Change (MLB & NHL) -->
+                <td class="py-3.5 px-4 text-center font-mono" x-show="sport === 'mlb' || sport === 'nhl'">
                   <template x-if="team.daily_change > 0">
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                       <span class="mr-0.5">+</span><span x-text="team.daily_change.toFixed(1)"></span>
@@ -382,7 +392,7 @@
 
             <!-- Empty Search State -->
             <tr x-show="filteredTeams.length === 0">
-              <td :colspan="sport === 'mlb' ? 5 : 4" class="py-12 text-center text-slate-500">
+              <td :colspan="(sport === 'mlb' || sport === 'nhl') ? 5 : 4" class="py-12 text-center text-slate-500">
                 <div class="text-4xl mb-2">🔍</div>
                 <p class="font-medium text-slate-600">No teams matched "<span x-text="searchQuery"></span>"</p>
                 <button @click="searchQuery = ''" class="mt-3 text-xs text-sky-600 font-semibold hover:underline">Clear search filter</button>
@@ -429,17 +439,17 @@
       </div>
 
       <!-- Empty state when history JSON hasn't been generated yet -->
-      <div x-show="!historyData && (sport === 'nfl' || chartView === 'interactive')" class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-10 text-center space-y-2">
+      <div x-show="!historyData && (sport === 'nfl' || sport === 'nhl' || chartView === 'interactive')" class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-10 text-center space-y-2">
         <div class="text-3xl">📊</div>
-        <p class="text-sm font-bold text-slate-700" x-text="sport === 'nfl' ? 'NFL historical trajectory data not generated yet' : 'MLB historical trajectory data unavailable'"></p>
+        <p class="text-sm font-bold text-slate-700" x-text="sport === 'nfl' ? 'NFL historical trajectory data not generated yet' : (sport === 'nhl' ? 'NHL historical trajectory data not generated yet' : 'MLB historical trajectory data unavailable')"></p>
         <p class="text-xs text-slate-500 max-w-md mx-auto">
-          Run <code class="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700" x-text="sport === 'nfl' ? 'Rscript scripts/update_nfl.R' : 'Rscript scripts/update_mlb.R'"></code> (or trigger the GitHub Actions workflow) to generate
-          <code class="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700" x-text="sport === 'nfl' ? 'data/nfl_history.json' : 'data/mlb_history.json'"></code>.
+          Run <code class="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700" x-text="sport === 'nfl' ? 'Rscript scripts/update_nfl.R' : (sport === 'nhl' ? 'Rscript scripts/update_nhl.R' : 'Rscript scripts/update_mlb.R')"></code> (or trigger the GitHub Actions workflow) to generate
+          <code class="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700" x-text="sport === 'nfl' ? 'data/nfl_history.json' : (sport === 'nhl' ? 'data/nhl_history.json' : 'data/mlb_history.json')"></code>.
         </p>
       </div>
 
       <!-- INTERACTIVE VIEW -->
-      <div x-show="historyData && (sport === 'nfl' || chartView === 'interactive')" class="space-y-3">
+      <div x-show="historyData && (sport === 'nfl' || sport === 'nhl' || chartView === 'interactive')" class="space-y-3">
         
         <!-- Controls Bar: Division / Tier Filters & Highlight Selector -->
         <div class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/80 p-3 rounded-xl border border-slate-200/80">
@@ -458,7 +468,7 @@
               @click="setChartFilter('all')" 
               :class="chartFilter === 'all' ? 'bg-sky-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'"
               class="px-2.5 py-1 rounded-lg transition cursor-pointer"
-              x-text="'All ' + (currentData ? currentData.total_teams : (sport === 'nfl' ? 32 : 30)) + ' Teams'">
+              x-text="'All ' + (currentData ? currentData.total_teams : (sport === 'mlb' ? 30 : 32)) + ' Teams'">
             </button>
 
             <!-- Division Dropdown -->
@@ -566,17 +576,23 @@
         <span>⚙️</span>
         <span>Rating Model Details</span>
       </h3>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
           <span class="font-bold text-slate-800 block mb-1">⚾ MLB Elo Parameters</span>
           <p class="leading-relaxed">
-            Updated daily across all regular season games. Base mean of 1500. Pre-season regression towards 1500 of 14%. Match update factor $K=7$. Team logos and official colors provided via <span class="font-mono text-slate-700 font-semibold">mlbplotR</span>.
+            Updated daily across all regular season games. Base mean of 1500. Pre-season regression towards 1500 of 14%. Match update factor K=7. Team logos and official colors provided via <span class="font-mono text-slate-700 font-semibold">mlbplotR</span>.
           </p>
         </div>
         <div>
           <span class="font-bold text-slate-800 block mb-1">🏈 NFL Elo Parameters</span>
           <p class="leading-relaxed">
-            Updated weekly following regular season games. Match update factor $K=30$. Home field advantage of +40 Elo points. Multi-season regression factor of 45% towards 1500. Sourced via <span class="font-mono text-slate-700 font-semibold">nflfastR</span> and <span class="font-mono text-slate-700 font-semibold">nflreadr</span>.
+            Updated weekly following regular season games. Match update factor K=30. Home field advantage of +40 Elo points. Multi-season regression factor of 45% towards 1500. Sourced via <span class="font-mono text-slate-700 font-semibold">nflfastR</span> and <span class="font-mono text-slate-700 font-semibold">nflreadr</span>.
+          </p>
+        </div>
+        <div>
+          <span class="font-bold text-slate-800 block mb-1">🏒 NHL Elo Parameters</span>
+          <p class="leading-relaxed">
+            Starts all 32 teams at 1500 for the 2025–26 season (30% offseason regression). Match update factor K=18 with +20 home-ice advantage (no MOV). Dampened OT (0.75/0.25) and shootout (0.65/0.35) outcomes. Sourced from <span class="font-mono text-slate-700 font-semibold">api-web.nhle.com</span>.
           </p>
         </div>
       </div>
@@ -640,7 +656,7 @@
   <footer class="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
     <div class="max-w-7xl mx-auto px-4 space-y-1">
       <p class="font-medium text-slate-600">Sports Elo Ratings Hub • Hosted on GitHub Pages</p>
-      <p class="text-slate-400">Logos copyright ESPN & respective leagues. Ratings computed with mlbplotR & nflreadr.</p>
+      <p class="text-slate-400">Logos copyright ESPN & respective leagues. Ratings computed with mlbplotR, nflreadr & NHL Web API.</p>
     </div>
   </footer>
 
@@ -651,8 +667,10 @@
         sport: 'mlb',
         mlbData: null,
         nflData: null,
+        nhlData: null,
         mlbHistory: null,
         nflHistory: null,
+        nhlHistory: null,
         searchQuery: '',
         sortKey: 'rank',
         sortAsc: true,
@@ -665,12 +683,17 @@
         chartInstance: null,
 
         get historyData() {
-          return this.sport === 'mlb' ? this.mlbHistory : this.nflHistory;
+          if (this.sport === 'mlb') return this.mlbHistory;
+          if (this.sport === 'nhl') return this.nhlHistory;
+          return this.nflHistory;
         },
 
         get availableDivisions() {
           if (this.sport === 'nfl') {
             return ['AFC East', 'AFC North', 'AFC South', 'AFC West', 'NFC East', 'NFC North', 'NFC South', 'NFC West'];
+          }
+          if (this.sport === 'nhl') {
+            return ['Eastern - Atlantic', 'Eastern - Metropolitan', 'Western - Central', 'Western - Pacific'];
           }
           return ['AL East', 'AL Central', 'AL West', 'NL East', 'NL Central', 'NL West'];
         },
@@ -682,6 +705,11 @@
               || (Array.isArray(this.nflData?.seasons) ? this.nflData.seasons[this.nflData.seasons.length - 1] : null)
               || 2026;
             return `NFL Elo Trajectory (Season ${season})`;
+          }
+          if (this.sport === 'nhl') {
+            const rawSeason = String(this.nhlHistory?.season || '20262027');
+            const label = rawSeason.length === 8 ? `${rawSeason.slice(0, 4)}–${rawSeason.slice(6, 8)}` : rawSeason;
+            return `NHL Elo Trajectory (Season ${label})`;
           }
           const season = this.mlbHistory?.season || this.mlbData?.season || 2026;
           return `MLB Elo Trajectory (Season ${season})`;
@@ -705,19 +733,21 @@
         },
 
         async initApp() {
-          // Read hash if available (#nfl or #mlb)
+          // Read hash if available (#nfl, #nhl, or #mlb)
           const hash = window.location.hash.toLowerCase().replace('#', '');
-          if (hash === 'nfl' || hash === 'mlb') {
+          if (hash === 'nfl' || hash === 'nhl' || hash === 'mlb') {
             this.sport = hash;
           }
 
-          // Fetch MLB, NFL, and History JSON files concurrently
+          // Fetch MLB, NFL, NHL, and History JSON files concurrently
           try {
-            const [mlbRes, nflRes, mlbHistRes, nflHistRes] = await Promise.all([
+            const [mlbRes, nflRes, nhlRes, mlbHistRes, nflHistRes, nhlHistRes] = await Promise.all([
               fetch('data/mlb.json?t=' + Date.now()).catch(() => null),
               fetch('data/nfl.json?t=' + Date.now()).catch(() => null),
+              fetch('data/nhl.json?t=' + Date.now()).catch(() => null),
               fetch('data/mlb_history.json?t=' + Date.now()).catch(() => null),
-              fetch('data/nfl_history.json?t=' + Date.now()).catch(() => null)
+              fetch('data/nfl_history.json?t=' + Date.now()).catch(() => null),
+              fetch('data/nhl_history.json?t=' + Date.now()).catch(() => null)
             ]);
 
             if (mlbRes && mlbRes.ok) {
@@ -725,6 +755,9 @@
             }
             if (nflRes && nflRes.ok) {
               this.nflData = await nflRes.json();
+            }
+            if (nhlRes && nhlRes.ok) {
+              this.nhlData = await nhlRes.json();
             }
             if (mlbHistRes && mlbHistRes.ok) {
               this.mlbHistory = await mlbHistRes.json();
@@ -734,6 +767,10 @@
               const rawNflHist = await nflHistRes.json();
               this.nflHistory = this.sliceToCurrentSeason(rawNflHist);
               this.preloadLogos('nfl', this.nflHistory);
+            }
+            if (nhlHistRes && nhlHistRes.ok) {
+              this.nhlHistory = await nhlHistRes.json();
+              this.preloadLogos('nhl', this.nhlHistory);
             }
 
             if (this.historyData) {
@@ -794,7 +831,7 @@
           this.searchQuery = '';
           this.highlightedTeam = '';
           this.chartFilter = 'top10';
-          if (newSport === 'nfl') {
+          if (newSport === 'nfl' || newSport === 'nhl') {
             this.chartView = 'interactive';
           }
           if (this.historyData) {
@@ -806,7 +843,9 @@
         },
 
         get currentData() {
-          return this.sport === 'mlb' ? this.mlbData : this.nflData;
+          if (this.sport === 'mlb') return this.mlbData;
+          if (this.sport === 'nhl') return this.nhlData;
+          return this.nflData;
         },
 
         get currentTeams() {
@@ -824,7 +863,7 @@
         },
 
         get topRiser() {
-          if (this.sport !== 'mlb' || !this.currentTeams || this.currentTeams.length === 0) return null;
+          if ((this.sport !== 'mlb' && this.sport !== 'nhl') || !this.currentTeams || this.currentTeams.length === 0) return null;
           const sorted = [...this.currentTeams].sort((a, b) => (b.daily_change || 0) - (a.daily_change || 0));
           return sorted[0] && sorted[0].daily_change > 0 ? sorted[0] : null;
         },
@@ -873,6 +912,11 @@
           const cacheKey = `${sportKey}:${abbr}`;
           if (this._logoCache[cacheKey]) return this._logoCache[cacheKey];
           const img = new Image();
+          img.onload = () => {
+            if (this.chartInstance && this.sport === sportKey) {
+              this.chartInstance.draw();
+            }
+          };
           img.src = url;
           this._logoCache[cacheKey] = img;
           return img;
@@ -1344,9 +1388,15 @@
                   callbacks: {
                     title: (items) => {
                       const idx = items[0].dataIndex;
-                      return currentSport === 'mlb'
-                        ? labels[idx] + ' (Season ' + (app.historyData?.season || 2026) + ')'
-                        : labels[idx];
+                      if (currentSport === 'mlb') {
+                        return labels[idx] + ' (Season ' + (app.historyData?.season || 2026) + ')';
+                      }
+                      if (currentSport === 'nhl') {
+                        const raw = String(app.historyData?.season || '20262027');
+                        const lbl = raw.length === 8 ? `${raw.slice(0, 4)}–${raw.slice(6, 8)}` : raw;
+                        return `${labels[idx]} (Season ${lbl})`;
+                      }
+                      return labels[idx];
                     },
                     label: (context) => {
                       const ds = context.dataset;
