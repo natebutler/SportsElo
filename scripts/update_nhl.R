@@ -16,10 +16,11 @@ NHL_SEASONS  <- c("20252026", "20262027")
 
 # Core Elo Parameters
 ELO_START     <- 1500   # All teams start evenly at 1500 at the start of 2025-26
-ELO_K         <- 18     # Between NFL (30) and MLB (7)
+ELO_K         <- 18     # Regular season K (between NFL 30 and MLB 7)
+ELO_K_PLAYOFF <- 24     # Playoff K (Stanley Cup Playoffs, gameType == 3)
 HOME_ICE_ADV  <- 20     # ~52.9% expected home win rate (matches ~52.4% NHL actual)
-OT_OUTCOME    <- 0.75   # 3-on-3 OT win/loss = 0.75 / 0.25
-SO_OUTCOME    <- 0.65   # Shootout win/loss = 0.65 / 0.35
+OT_OUTCOME    <- 0.75   # Regular season 3-on-3 OT win/loss = 0.75 / 0.25
+SO_OUTCOME    <- 0.65   # Regular season shootout win/loss = 0.65 / 0.35
 USE_MOV       <- FALSE  # No Margin of Victory (avoids empty-net goal inflation)
 OFFSEASON_REG <- 0.30   # Regress 30% toward 1500 between seasons (retains 70%)
 
@@ -107,10 +108,10 @@ fetch_season_games <- function(season_id, team_abbrs) {
     g <- data$games
     if (!is.data.frame(g) || nrow(g) == 0) next
 
-    # Keep only Regular Season (gameType == 2) completed games (FINAL or OFF)
+    # Keep Regular Season (gameType == 2) and Playoffs (gameType == 3) completed games
     g <- g %>%
       filter(
-        gameType == 2,
+        gameType %in% c(2, 3),
         gameState %in% c("FINAL", "OFF"),
         !is.na(homeTeam.score),
         !is.na(awayTeam.score)
@@ -133,6 +134,7 @@ fetch_season_games <- function(season_id, team_abbrs) {
     game_dfs[[idx]] <- tibble(
       game_id = as.character(g$id),
       season = as.character(g$season),
+      game_type = as.integer(g$gameType),
       game_date = as.Date(g$gameDate),
       start_time_utc = as.character(g$startTimeUTC),
       neutral_site = ifelse(is.na(neutral), FALSE, neutral),
@@ -153,6 +155,7 @@ fetch_season_games <- function(season_id, team_abbrs) {
 run_nhl_elo <- function(games,
                         team_abbrs,
                         k = ELO_K,
+                        k_playoff = ELO_K_PLAYOFF,
                         home_ice = HOME_ICE_ADV,
                         regress = OFFSEASON_REG,
                         mean_elo = ELO_START,
@@ -166,6 +169,8 @@ run_nhl_elo <- function(games,
   wins <- setNames(rep(0L, length(teams)), teams)
   losses <- setNames(rep(0L, length(teams)), teams)
   ot_losses <- setNames(rep(0L, length(teams)), teams)
+  po_wins <- setNames(rep(0L, length(teams)), teams)
+  po_losses <- setNames(rep(0L, length(teams)), teams)
 
   seasons <- sort(unique(games$season))
   first_season <- seasons[1]
@@ -177,6 +182,7 @@ run_nhl_elo <- function(games,
 
   # Track end-of-day snapshots for history chart (current season)
   history_list <- list()
+  season_end_snapshots <- list()
   snap_idx <- 1L
 
   # Track previous game-day Elo for daily_change
@@ -189,6 +195,8 @@ run_nhl_elo <- function(games,
       wins[] <- 0L
       losses[] <- 0L
       ot_losses[] <- 0L
+      po_wins[] <- 0L
+      po_losses[] <- 0L
       # Offseason regression toward 1500
       elo <- elo + regress * (mean_elo - elo)
       prev_day_elo <- elo
@@ -221,8 +229,10 @@ run_nhl_elo <- function(games,
         a <- games$away_team[gi]
         hs <- games$home_score[gi]
         as_ <- games$away_score[gi]
+        gt <- games$game_type[gi]
         lpt <- games$last_period_type[gi]
         hia <- if (games$neutral_site[gi]) 0 else home_ice
+        is_playoff <- (gt == 3L)
 
         if (!(h %in% teams) || !(a %in% teams)) next
 
@@ -237,41 +247,58 @@ run_nhl_elo <- function(games,
         pred_probs[gi] <- e_h
         actual_home[gi] <- if (home_won) 1 else 0
 
-        # Outcome score S_home (allows optional OT/SO dampening)
-        if (lpt == "SO") {
-          s_h <- if (home_won) so_outcome else (1 - so_outcome)
-        } else if (lpt == "OT") {
-          s_h <- if (home_won) ot_outcome else (1 - ot_outcome)
-        } else {
+        # Outcome score S_home:
+        # Playoffs are 5-on-5 sudden death (no 3-on-3 OT or SO) -> always 1.0 / 0.0
+        if (is_playoff) {
           s_h <- if (home_won) 1.0 else 0.0
+          k_use <- k_playoff
+        } else {
+          k_use <- k
+          if (lpt == "SO") {
+            s_h <- if (home_won) so_outcome else (1 - so_outcome)
+          } else if (lpt == "OT") {
+            s_h <- if (home_won) ot_outcome else (1 - ot_outcome)
+          } else {
+            s_h <- if (home_won) 1.0 else 0.0
+          }
         }
 
         # Optional logarithmic Margin of Victory multiplier (capped, 1 for OT/SO)
         mov_mult <- 1.0
-        if (use_mov && lpt == "REG") {
+        if (use_mov && !is_playoff && lpt == "REG") {
           goal_diff <- abs(hs - as_)
           elo_diff_win <- if (home_won) ((r_h + hia) - r_a) else (r_a - (r_h + hia))
           mov_mult <- log(goal_diff + 1) * (2.2 / (elo_diff_win * 0.001 + 2.2))
         }
 
-        delta <- k * mov_mult * (s_h - e_h)
+        delta <- k_use * mov_mult * (s_h - e_h)
         elo[[h]] <- r_h + delta
         elo[[a]] <- r_a - delta
 
-        # Update NHL W-L-OTL records
-        if (home_won) {
-          wins[[h]] <- wins[[h]] + 1L
-          if (lpt %in% c("OT", "SO")) {
-            ot_losses[[a]] <- ot_losses[[a]] + 1L
+        # Keep W-L-OTL records strictly regular-season so standings match NHL API
+        if (is_playoff) {
+          if (home_won) {
+            po_wins[[h]] <- po_wins[[h]] + 1L
+            po_losses[[a]] <- po_losses[[a]] + 1L
           } else {
-            losses[[a]] <- losses[[a]] + 1L
+            po_wins[[a]] <- po_wins[[a]] + 1L
+            po_losses[[h]] <- po_losses[[h]] + 1L
           }
         } else {
-          wins[[a]] <- wins[[a]] + 1L
-          if (lpt %in% c("OT", "SO")) {
-            ot_losses[[h]] <- ot_losses[[h]] + 1L
+          if (home_won) {
+            wins[[h]] <- wins[[h]] + 1L
+            if (lpt %in% c("OT", "SO")) {
+              ot_losses[[a]] <- ot_losses[[a]] + 1L
+            } else {
+              losses[[a]] <- losses[[a]] + 1L
+            }
           } else {
-            losses[[h]] <- losses[[h]] + 1L
+            wins[[a]] <- wins[[a]] + 1L
+            if (lpt %in% c("OT", "SO")) {
+              ot_losses[[h]] <- ot_losses[[h]] + 1L
+            } else {
+              losses[[h]] <- losses[[h]] + 1L
+            }
           }
         }
       }
@@ -287,6 +314,25 @@ run_nhl_elo <- function(games,
       )
       snap_idx <- snap_idx + 1L
     }
+
+    # Save end-of-season snapshot (post-playoffs, pre-offseason regression)
+    w_s <- unname(wins[teams])
+    l_s <- unname(losses[teams])
+    ot_s <- unname(ot_losses[teams])
+    pw_s <- unname(po_wins[teams])
+    pl_s <- unname(po_losses[teams])
+    e_s <- round(unname(elo[teams]), 1)
+    season_end_snapshots[[s]] <- tibble(
+      team = teams,
+      end_elo = e_s,
+      next_start_elo = round(e_s + regress * (mean_elo - e_s), 1),
+      reg_record = paste0(w_s, "-", l_s, "-", ot_s),
+      reg_pts = 2L * w_s + ot_s,
+      playoff_record = ifelse(pw_s + pl_s > 0, paste0(pw_s, "-", pl_s), "-")
+    ) %>%
+      arrange(desc(end_elo), desc(reg_pts)) %>%
+      mutate(rank = row_number()) %>%
+      select(rank, everything())
   }
 
   # Calibration metrics (clip probabilities slightly for numerical safety)
@@ -323,6 +369,7 @@ run_nhl_elo <- function(games,
   list(
     final = final_df,
     history = bind_rows(history_list),
+    season_ends = season_end_snapshots,
     last_game_date = last_game_date_seen,
     metrics = list(
       all_games = n_games,
@@ -349,27 +396,30 @@ all_games <- bind_rows(lapply(NHL_SEASONS, fetch_season_games, team_abbrs = team
   distinct(game_id, .keep_all = TRUE) %>%
   arrange(game_date, start_time_utc, game_id)
 
-message("Fetched ", nrow(all_games), " completed regular season games across ",
-        paste(NHL_SEASONS, collapse = ", "), ".")
+message("Fetched ", nrow(all_games), " completed games across ",
+        paste(NHL_SEASONS, collapse = ", "), " (Regular Season + Playoffs).")
 message("Date range: ", min(all_games$game_date), " to ", max(all_games$game_date))
+message("Game type breakdown (2 = Regular Season, 3 = Playoffs):")
+print(table(all_games$season, all_games$game_type))
 message("Outcome breakdown:")
 print(table(all_games$season, all_games$last_period_type))
 
-# Compare candidate K/variant configurations for calibration insight
+# Compare candidate configurations
 message("\n--- Scoring System Comparison (2025-26 + 2026-27) ---")
 variants <- list(
-  "Pure Elo (K=18, HIA=20)"                  = list(k = 18, home_ice = 20, ot = 1.0,  so = 1.0,  mov = FALSE),
-  "OT/SO-Dampened (K=18, HIA=20, 0.85/0.75)" = list(k = 18, home_ice = 20, ot = 0.85, so = 0.75, mov = FALSE),
-  "Selected (K=18, HIA=20, 0.75/0.65)"       = list(k = 18, home_ice = 20, ot = 0.75, so = 0.65, mov = FALSE),
-  "Stronger Dampen (K=18, HIA=20, 0.67/0.55)"= list(k = 18, home_ice = 20, ot = 0.67, so = 0.55, mov = FALSE)
+  "No Playoffs (K=18, 0.75/0.65)"           = list(k = 18, kp = 0,  home_ice = 20, ot = 0.75, so = 0.65, mov = FALSE),
+  "With Playoffs K=18 (0.75/0.65)"          = list(k = 18, kp = 18, home_ice = 20, ot = 0.75, so = 0.65, mov = FALSE),
+  "Selected: Playoffs K=24 (0.75/0.65)"     = list(k = 18, kp = 24, home_ice = 20, ot = 0.75, so = 0.65, mov = FALSE)
 )
 
 comp_rows <- lapply(names(variants), function(nm) {
   v <- variants[[nm]]
+  g_sub <- if (v$kp == 0) all_games %>% filter(game_type == 2) else all_games
   res <- run_nhl_elo(
-    games = all_games,
+    games = g_sub,
     team_abbrs = teams_meta$team_abbr,
     k = v$k,
+    k_playoff = max(v$kp, 0),
     home_ice = v$home_ice,
     regress = OFFSEASON_REG,
     mean_elo = ELO_START,
@@ -396,6 +446,7 @@ primary_res <- run_nhl_elo(
   games = all_games,
   team_abbrs = teams_meta$team_abbr,
   k = ELO_K,
+  k_playoff = ELO_K_PLAYOFF,
   home_ice = HOME_ICE_ADV,
   regress = OFFSEASON_REG,
   mean_elo = ELO_START,
@@ -404,12 +455,16 @@ primary_res <- run_nhl_elo(
   use_mov = USE_MOV
 )
 
+message("\n--- End of 2025-26 Full Season (Regular Season + Playoffs K=", ELO_K_PLAYOFF, ") ---")
+print(primary_res$season_ends[["20252026"]], n = 32)
+
 final_elo <- primary_res$final %>%
   mutate(rank = row_number()) %>%
   left_join(teams_meta, by = c("team" = "team_abbr"))
 
-message("\n--- Primary Model: OT/SO-Dampened Elo (K=", ELO_K, ", HIA=", HOME_ICE_ADV,
-        ", OT=", OT_OUTCOME, ", SO=", SO_OUTCOME, ", Regress=", OFFSEASON_REG, ") ---")
+message("\n--- Current 2026-27 Standings (K=", ELO_K, ", Playoff K=", ELO_K_PLAYOFF,
+        ", HIA=", HOME_ICE_ADV, ", OT=", OT_OUTCOME, ", SO=", SO_OUTCOME,
+        ", Regress=", OFFSEASON_REG, ") ---")
 message("Home win %: ", primary_res$metrics$home_win_pct, "% | Mean Elo: ",
         primary_res$metrics$mean_elo, " | Last game: ", primary_res$last_game_date)
 print(
@@ -443,6 +498,7 @@ nhl_export <- list(
   seasons = NHL_SEASONS,
   parameters = list(
     k_factor = ELO_K,
+    playoff_k_factor = ELO_K_PLAYOFF,
     home_ice_advantage = HOME_ICE_ADV,
     ot_outcome_weight = OT_OUTCOME,
     so_outcome_weight = SO_OUTCOME,

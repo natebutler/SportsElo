@@ -297,10 +297,21 @@
               </th>
 
               <!-- Record Column -->
-              <th scope="col" @click="sortBy('wins')" class="py-3.5 px-4 text-center cursor-pointer hover:text-slate-900 transition w-28">
+              <th scope="col" @click="sortBy('wins')" class="py-3.5 px-4 text-center cursor-pointer hover:text-slate-900 transition w-32" :title="sport === 'nhl' ? 'Wins - Losses - Overtime/Shootout Losses' : ''">
+                <div class="inline-flex flex-col items-center">
+                  <div class="inline-flex items-center space-x-1">
+                    <span>Record</span>
+                    <span x-show="sortKey === 'wins'" x-text="sortAsc ? '▲' : '▼'" class="text-sky-600 text-[10px]"></span>
+                  </div>
+                  <span x-show="sport === 'nhl'" class="text-[10px] font-medium text-slate-400 normal-case tracking-normal">(W-L-OTL)</span>
+                </div>
+              </th>
+
+              <!-- Points Column (NHL only) -->
+              <th scope="col" x-show="sport === 'nhl'" @click="sortBy('points')" class="py-3.5 px-4 text-center cursor-pointer hover:text-slate-900 transition w-24" title="Standings Points (2 for W, 1 for OTL)">
                 <div class="inline-flex items-center space-x-1">
-                  <span>Record</span>
-                  <span x-show="sortKey === 'wins'" x-text="sortAsc ? '▲' : '▼'" class="text-sky-600 text-[10px]"></span>
+                  <span>Points</span>
+                  <span x-show="sortKey === 'points'" x-text="sortAsc ? '▲' : '▼'" class="text-sky-600 text-[10px]"></span>
                 </div>
               </th>
 
@@ -367,6 +378,9 @@
                 <!-- Record -->
                 <td class="py-3.5 px-4 text-center font-mono text-slate-700 font-semibold" x-text="team.record"></td>
 
+                <!-- Points (NHL only) -->
+                <td class="py-3.5 px-4 text-center font-mono font-bold text-slate-800" x-show="sport === 'nhl'" x-text="team.points"></td>
+
                 <!-- Daily Change (MLB & NHL) -->
                 <td class="py-3.5 px-4 text-center font-mono" x-show="sport === 'mlb' || sport === 'nhl'">
                   <template x-if="team.daily_change > 0">
@@ -392,7 +406,7 @@
 
             <!-- Empty Search State -->
             <tr x-show="filteredTeams.length === 0">
-              <td :colspan="(sport === 'mlb' || sport === 'nhl') ? 5 : 4" class="py-12 text-center text-slate-500">
+              <td :colspan="sport === 'nhl' ? 6 : (sport === 'mlb' ? 5 : 4)" class="py-12 text-center text-slate-500">
                 <div class="text-4xl mb-2">🔍</div>
                 <p class="font-medium text-slate-600">No teams matched "<span x-text="searchQuery"></span>"</p>
                 <button @click="searchQuery = ''" class="mt-3 text-xs text-sky-600 font-semibold hover:underline">Clear search filter</button>
@@ -592,7 +606,7 @@
         <div>
           <span class="font-bold text-slate-800 block mb-1">🏒 NHL Elo Parameters</span>
           <p class="leading-relaxed">
-            Starts all 32 teams at 1500 for the 2025–26 season (30% offseason regression). Match update factor K=18 with +20 home-ice advantage (no MOV). Dampened OT (0.75/0.25) and shootout (0.65/0.35) outcomes. Sourced from <span class="font-mono text-slate-700 font-semibold">api-web.nhle.com</span>.
+            Starts all 32 teams at 1500 for the 2025–26 season (30% offseason regression). Regular season K=18, Playoffs K=24, with +20 home-ice advantage (no MOV). Dampened regular-season OT (0.75/0.25) and shootout (0.65/0.35) outcomes. Sourced from <span class="font-mono text-slate-700 font-semibold">api-web.nhle.com</span>.
           </p>
         </div>
       </div>
