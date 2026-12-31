@@ -12,17 +12,17 @@ suppressPackageStartupMessages({
 
 # --- Configuration ---
 NHL_API_BASE <- "https://api-web.nhle.com/v1"
-NHL_SEASONS  <- c("20252026", "20262027")
+NHL_SEASONS  <- c("20242025", "20252026", "20262027")
 
 # Core Elo Parameters
-ELO_START     <- 1500   # All teams start evenly at 1500 at the start of 2025-26
-ELO_K         <- 18     # Regular season K (between NFL 30 and MLB 7)
-ELO_K_PLAYOFF <- 24     # Playoff K (Stanley Cup Playoffs, gameType == 3)
+ELO_START     <- 1500   # All teams start evenly at 1500 at the start of 2024-25
+ELO_K         <- 15     # Regular season K (between NFL 30 and MLB 7)
+ELO_K_PLAYOFF <- 18     # Playoff K (Stanley Cup Playoffs, gameType == 3)
 HOME_ICE_ADV  <- 20     # ~52.9% expected home win rate (matches ~52.4% NHL actual)
 OT_OUTCOME    <- 0.75   # Regular season 3-on-3 OT win/loss = 0.75 / 0.25
 SO_OUTCOME    <- 0.65   # Regular season shootout win/loss = 0.65 / 0.35
 USE_MOV       <- FALSE  # No Margin of Victory (avoids empty-net goal inflation)
-OFFSEASON_REG <- 0.30   # Regress 30% toward 1500 between seasons (retains 70%)
+OFFSEASON_REG <- 0.40   # Regress 40% toward 1500 between seasons (retains 60%)
 
 # Official primary team colors for all 32 NHL franchises
 NHL_TEAM_COLORS <- c(
@@ -404,12 +404,13 @@ print(table(all_games$season, all_games$game_type))
 message("Outcome breakdown:")
 print(table(all_games$season, all_games$last_period_type))
 
-# Compare candidate configurations
-message("\n--- Scoring System Comparison (2025-26 + 2026-27) ---")
+# Compare candidate playoff K configurations across all 3 seasons
+message("\n--- Scoring System Comparison (2024-25 through 2026-27) ---")
 variants <- list(
-  "No Playoffs (K=18, 0.75/0.65)"           = list(k = 18, kp = 0,  home_ice = 20, ot = 0.75, so = 0.65, mov = FALSE),
-  "With Playoffs K=18 (0.75/0.65)"          = list(k = 18, kp = 18, home_ice = 20, ot = 0.75, so = 0.65, mov = FALSE),
-  "Selected: Playoffs K=24 (0.75/0.65)"     = list(k = 18, kp = 24, home_ice = 20, ot = 0.75, so = 0.65, mov = FALSE)
+  "No Playoffs (K=15, 0.75/0.65)"           = list(k = 15, kp = 0,  home_ice = 20, ot = 0.75, so = 0.65, mov = FALSE),
+  "Playoffs K=15 (0.75/0.65)"               = list(k = 15, kp = 15, home_ice = 20, ot = 0.75, so = 0.65, mov = FALSE),
+  "Selected: K=15, Playoffs K=18"           = list(k = 15, kp = 18, home_ice = 20, ot = 0.75, so = 0.65, mov = FALSE),
+  "Previous: K=15, Playoffs K=20"           = list(k = 15, kp = 20, home_ice = 20, ot = 0.75, so = 0.65, mov = FALSE)
 )
 
 comp_rows <- lapply(names(variants), function(nm) {
@@ -455,8 +456,11 @@ primary_res <- run_nhl_elo(
   use_mov = USE_MOV
 )
 
-message("\n--- End of 2025-26 Full Season (Regular Season + Playoffs K=", ELO_K_PLAYOFF, ") ---")
-print(primary_res$season_ends[["20252026"]], n = 32)
+message("\n--- End of 2024-25 Full Season (Top 10, Playoffs K=", ELO_K_PLAYOFF, ") ---")
+print(primary_res$season_ends[["20242025"]], n = 10)
+
+message("\n--- End of 2025-26 Full Season (Top 10, Playoffs K=", ELO_K_PLAYOFF, ") ---")
+print(primary_res$season_ends[["20252026"]], n = 10)
 
 final_elo <- primary_res$final %>%
   mutate(rank = row_number()) %>%

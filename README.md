@@ -51,12 +51,12 @@ SportsElo/
 
 ## 🏒 NHL Elo Scoring System
 
-Powered by the unauthenticated official NHL Web API (`https://api-web.nhle.com/v1`), starting all 32 teams evenly at **1500** at the start of the **2025–26 regular season**:
+Powered by the unauthenticated official NHL Web API (`https://api-web.nhle.com/v1`), starting all 32 teams evenly at **1500** at the start of the **2024–25 season**:
 
-- **K-Factor (`K = 18` Regular Season, `K = 24` Playoffs)**: Sits between NFL (`30`) and MLB (`7`) for an 82-game schedule, with higher weight on Stanley Cup Playoff games (`gameType == 3`).
+- **K-Factor (`K = 15` Regular Season, `K = 18` Playoffs)**: Sits between NFL (`30`) and MLB (`7`) for an 82-game schedule, with slightly higher weight on Stanley Cup Playoff games (`gameType == 3`).
 - **Home-Ice Advantage (`HIA = +20`)**: Reflects the ~52.4% observed NHL home win rate (`0` for neutral-site games).
 - **OT / Shootout Dampening**: Regular-season regulation wins/losses count as `1.0 / 0.0`, while 3-on-3 OT counts as **`0.75 / 0.25`** and shootouts count as **`0.65 / 0.35`** (no Margin of Victory multiplier). Playoff games are 5-on-5 sudden death and count as `1.0 / 0.0`.
-- **Offseason Regression (`30%`)**: Between each season, every team is pulled **30% back toward 1500** (retaining 70% of prior rating deviation). Records & Points stay strictly regular-season only.
+- **Offseason Regression (`40%`)**: Between each season, every team is pulled **40% back toward 1500** (retaining 60% of prior rating deviation). Records & Points stay strictly regular-season only.
 
 ---
 
